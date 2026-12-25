@@ -30,7 +30,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
 });
 
-chrome.runtime.onUserScriptMessage.addListener((msg, sender, sendResponse) => {
+const onUserScriptMessage = (msg, sender, sendResponse) => {
   if (msg?.type === 'OPEN_SCRIPT_STORAGE') {
     runScriptStorageOperation(msg.token, msg.operation, msg.key, msg.value)
       .then(result => sendResponse({ ok: true, ...result }))
@@ -43,4 +43,13 @@ chrome.runtime.onUserScriptMessage.addListener((msg, sender, sendResponse) => {
       .catch(error => sendResponse({ ok: false, error: error.message }));
     return true;
   }
+};
+
+// Firefox only exposes this event once the optional userScripts permission is granted
+const listen = () => chrome.runtime.onUserScriptMessage?.addListener(onUserScriptMessage);
+listen();
+chrome.permissions.onAdded.addListener(({ permissions }) => {
+  if (!permissions?.includes('userScripts')) return;
+  listen();
+  queueSync();
 });

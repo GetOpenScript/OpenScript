@@ -1,6 +1,6 @@
 # Privacy Policy for OpenScript
 
-**Last updated:** September 10, 2026
+**Last updated:** December 25, 2026
 
 OpenScript is an open-source browser extension designed with a strict privacy-first architecture.
 
@@ -8,9 +8,9 @@ OpenScript is an open-source browser extension designed with a strict privacy-fi
 OpenScript **does not collect, store, transmit, or sell** any personal information, browsing history, analytics, or user telemetry.
 
 ### 2. Local & Synced Storage
-* **User Scripts:** Script names, code, and configurations are stored solely on your device using Chrome's `chrome.storage.local` API.
+* **User Scripts:** Script names, code, and configurations are stored solely on your device using the browser's `storage.local` API.
 * **Script State & Libraries:** Per-script values and downloaded `@require` library source are stored locally with the script that owns them.
-* **Environment Secrets:** Variables and API tokens you add are stored via `chrome.storage.sync` and are only synchronized across your own browser sessions using your authenticated Google account. OpenScript has no access to external servers or databases.
+* **Environment Secrets:** Variables and API tokens you add are stored via `chrome.storage.sync` and are only synchronized across your own browser sessions using your own Google account (Chrome) or Mozilla account (Firefox). Firefox for Android keeps them on the device. OpenScript has no access to external servers or databases.
 
 OpenScript makes no analytics or telemetry requests. When you save a script containing `@require`, it requests each URL you declared to cache that library. Those hosts receive the ordinary network information associated with a download, such as your IP address.
 

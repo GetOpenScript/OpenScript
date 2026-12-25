@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [
     webExtension({
       manifest: "manifest.json",
-      browser: "chrome",
+      browser: process.env.TARGET || "chrome",
     }),
   ],
 });

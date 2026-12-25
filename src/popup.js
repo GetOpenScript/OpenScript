@@ -22,6 +22,9 @@ const state = {
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const app = $('#app');
+const isFirefox = !!chrome.runtime.getManifest().browser_specific_settings;
+const isAndroid = /Android/.test(navigator.userAgent); // storage.sync stays on the device there
+document.documentElement.classList.toggle('mobile', isAndroid);
 const syncScripts = refreshRequires =>
   chrome.runtime.sendMessage({ type: 'SYNC_SCRIPTS', refreshRequires });
 
@@ -149,24 +152,24 @@ const removeSecret = async k => {
 
 // UI Templates
 const renderHeader = () => `
-  <header class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between shrink-0 shadow-xs">
+  <header class="bg-white border-b border-slate-200 px-3 py-2 flex fit items-center justify-between shrink-0 shadow-xs">
     <div class="flex items-center gap-2 cursor-pointer" id="nav-brand">
       <img src="/icons/icon-16.png" class="w-4 h-4 rounded-sm" />
       <span class="font-bold text-sm tracking-tight text-slate-900 flex items-center gap-1.5">
         OpenScript
-        <span class="text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 text-sky-700 border border-slate-200">${VERSION}</span>
+        <span class="desktop-only text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 text-sky-700 border border-slate-200">${VERSION}</span>
       </span>
     </div>
     <nav class="flex items-center gap-1.5 text-xs font-medium">
       <button id="nav-list" class="px-2.5 py-1 rounded transition-colors ${
         state.tab === 'list' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
-        Scripts <span class="text-[10px] opacity-75">(${state.scripts.length})</span>
+        Scripts <span class="desktop-only text-[10px] opacity-75">(${state.scripts.length})</span>
       </button>
       <button id="nav-secrets" class="px-2.5 py-1 rounded transition-colors ${
         state.tab === 'secrets' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
-        Secrets <span class="text-[10px] opacity-75">(${Object.keys(state.secrets).length})</span>
+        Secrets <span class="desktop-only text-[10px] opacity-75">(${Object.keys(state.secrets).length})</span>
       </button>
       <button id="nav-new" class="ml-1 text-amber-900 hover:text-amber-950 font-bold px-2 py-0.5 rounded border border-amber-300 bg-amber-100 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
         ${icon('Plus', 'w-3 h-3')} New
@@ -180,11 +183,13 @@ const renderBanner = () => state.userScriptsReady ? '' : `
     <div class="flex items-center gap-1.5 min-w-0">
       ${icon('AlertTriangle', 'w-4 h-4 text-amber-600 shrink-0')}
       <span class="leading-tight">
-        Enable <strong class="text-amber-950">"Allow User Scripts"</strong> in extension details to run scripts.
+        ${isFirefox
+          ? 'OpenScript needs your permission to run scripts.'
+          : 'Enable <strong class="text-amber-950">"Allow User Scripts"</strong> in extension details to run scripts.'}
       </span>
     </div>
     <button id="btn-open-settings" class="bg-white hover:bg-amber-100/60 border border-amber-300 text-amber-900 px-2 py-1 rounded text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors cursor-pointer shadow-xs">
-      ${icon('ExternalLink', 'w-3 h-3')} Details
+      ${isFirefox ? 'Allow' : `${icon('ExternalLink', 'w-3 h-3')} Details`}
     </button>
   </div>
 `;
@@ -203,7 +208,7 @@ const renderScriptList = () => {
           id="script-search" 
           type="text" 
           placeholder="Filter scripts or matches..." 
-          value="${state.search}"
+          value="${esc(state.search)}"
           class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded w-full focus:outline-none focus:border-slate-500 font-mono"
         />
       </div>
@@ -223,9 +228,9 @@ const renderScriptList = () => {
                   }"></span>
                 </button>
                 <span class="font-semibold text-xs text-slate-900 truncate cursor-pointer hover:text-sky-600" data-action="edit" data-id="${s.id}">
-                  ${s.name}
+                  ${esc(s.name)}
                 </span>
-                ${s.version ? `<span class="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${s.version}</span>` : ''}
+                ${s.version ? `<span class="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 <button data-action="edit" data-id="${s.id}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-sky-600 cursor-pointer" title="Edit Script">
@@ -236,11 +241,11 @@ const renderScriptList = () => {
                 </button>
               </div>
             </div>
-            ${s.description ? `<p class="text-[11px] text-slate-600 line-clamp-1">${s.description}</p>` : ''}
+            ${s.description ? `<p class="text-[11px] text-slate-600 line-clamp-1">${esc(s.description)}</p>` : ''}
             <div class="flex flex-wrap gap-1 mt-0.5">
               ${(s.matches || ['*://*/*']).slice(0, 3).map(m => `
                 <span class="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 text-sky-700 border border-slate-200 rounded">
-                  ${m}
+                  ${esc(m)}
                 </span>
               `).join('')}
               ${(s.matches?.length > 3) ? `<span class="text-[10px] font-mono text-slate-500">+${s.matches.length - 3}</span>` : ''}
@@ -268,7 +273,7 @@ const renderScriptList = () => {
       </div>
       <footer class="bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-500 shrink-0 font-mono">
         <span>${state.scripts.filter(s => s.enabled).length} active / ${state.scripts.length} total</span>
-        <span>Storage: chrome.storage.local</span>
+        <span>Storage: storage.local</span>
       </footer>
     </div>
   `;
@@ -288,11 +293,11 @@ const renderEditor = () => {
           spellcheck="false"
           placeholder="// ==UserScript==&#10;// Paste or write script here..."
           class="flex-1 w-full p-2.5 bg-white text-slate-900 font-mono text-[11px] leading-relaxed rounded border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-400 resize-none overflow-y-auto shadow-inner"
-        >${code}</textarea>
+        >${esc(code)}</textarea>
       </div>
 
       <!-- Action Bar -->
-      <div class="bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+      <div class="bg-white border-t border-slate-200 px-3 py-2 flex fit items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
           <button id="btn-save-script" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded shadow-sm cursor-pointer transition-colors">
             save script
@@ -330,10 +335,10 @@ const renderSecrets = () => {
     <div class="flex flex-col flex-1 overflow-hidden bg-slate-50">
       <div class="p-3 border-b border-slate-200 bg-white shrink-0 shadow-xs">
         <h2 class="text-xs font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-          ${icon('Key', 'w-3.5 h-3.5 text-sky-600')} Synced Secrets / Environment Variables
+          ${icon('Key', 'w-3.5 h-3.5 text-sky-600')} ${isAndroid ? '' : 'Synced '}Secrets / Environment Variables
         </h2>
         <p class="text-[11px] text-slate-500 leading-tight">
-          Secrets are saved to <span class="text-sky-700 font-mono font-medium">chrome.storage.sync</span> and available across all devices.
+          Secrets are saved to <span class="text-sky-700 font-mono font-medium">storage.sync</span> and ${isAndroid ? 'stay on this device' : 'available across all devices'}.
         </p>
 
         <!-- Add Secret Form -->
@@ -366,7 +371,7 @@ const renderSecrets = () => {
                 <span class="font-mono font-semibold text-xs text-sky-700 shrink-0">${k}</span>
                 <span class="text-slate-400 text-xs shrink-0">=</span>
                 <span class="font-mono text-xs text-slate-700 truncate select-all">
-                  ${isRevealed ? val : '••••••••••••'}
+                  ${isRevealed ? esc(val) : '••••••••••••'}
                 </span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -400,7 +405,7 @@ const cache = await OpenScript.storage.get('cache');</pre>
 
       <footer class="bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-500 shrink-0 font-mono">
         <span>${keys.length} secrets stored</span>
-        <span>Storage: chrome.storage.sync</span>
+        <span>Storage: storage.sync</span>
       </footer>
     </div>
   `;
@@ -435,6 +440,10 @@ const bindEvents = () => {
 
   // Banner settings button
   $('#btn-open-settings')?.addEventListener('click', async () => {
+    if (isFirefox) {
+      await chrome.permissions.request({ permissions: ['userScripts'] });
+      return refreshReady();
+    }
     const extUrl = `chrome://extensions/?id=${chrome.runtime.id}`;
     try {
       await chrome.tabs.create({ url: extUrl });
@@ -548,11 +557,12 @@ const bindEvents = () => {
 init();
 
 // Auto re-check when returning to popup after toggling setting
-window.addEventListener('focus', async () => {
+const refreshReady = async () => {
   const ready = await isUserScriptsAvailable();
   if (ready !== state.userScriptsReady) {
     state.userScriptsReady = ready;
     if (ready) await syncScripts(false);
     render();
   }
-});
+};
+window.addEventListener('focus', refreshReady);

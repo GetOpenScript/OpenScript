@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "minimum_chrome_version": "138",
+  "{{chrome}}.minimum_chrome_version": "138",
   "name": "OpenScript",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "A lightweight user script manager for modern browsers",
   "action": {
     "default_popup": "src/popup.html",
@@ -13,13 +13,35 @@
       "128": "icons/icon-128.png"
     }
   },
-  "background": {
+  "{{chrome}}.background": {
     "service_worker": "src/background.js"
   },
-  "permissions": [
+  "{{firefox}}.background": {
+    "scripts": ["src/background.js"]
+  },
+  "{{firefox}}.browser_specific_settings": {
+    "gecko": {
+      "id": "openscript@getopenscript",
+      "strict_min_version": "153.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    },
+    "gecko_android": {
+      "strict_min_version": "153.0"
+    }
+  },
+  "{{chrome}}.permissions": [
     "userScripts",
     "storage",
     "unlimitedStorage"
+  ],
+  "{{firefox}}.permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "{{firefox}}.optional_permissions": [
+    "userScripts"
   ],
   "host_permissions": [
     "*://*/*"

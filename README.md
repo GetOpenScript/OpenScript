@@ -1,6 +1,6 @@
 # OpenScript
 
-A lightweight, modern script manager built for Chrome Manifest V3 with the native `chrome.userScripts` API.
+A lightweight, modern script manager built on Manifest V3 and the native `userScripts` API, for Chrome and Firefox (desktop and Android).
 
 **[Install from Chrome Web Store](https://chromewebstore.google.com/detail/openscript/dkelmgdchndagjemmodhkphdikhpnfol)**
 
@@ -16,6 +16,8 @@ OpenScript requires Chrome 138 or newer. To run scripts:
 2. Open `chrome://extensions`.
 3. Select **Details** on the OpenScript extension card.
 4. Enable **Allow User Scripts**.
+
+On Firefox 153 or newer (desktop or Android), open OpenScript and press **Allow**.
 
 ## Writing scripts
 
@@ -52,7 +54,7 @@ The editor’s run-at selector is authoritative when a script is saved. Bare mat
 
 ### Secrets and environment variables
 
-Secrets saved in the popup are synchronized through `chrome.storage.sync` and exposed to every script through either namespace:
+Secrets saved in the popup are synchronized through `chrome.storage.sync` (Firefox for Android keeps them on the device) and exposed to every script through either namespace:
 
 ```javascript
 const token = OpenScript.env.GH_PAT;
@@ -127,6 +129,7 @@ npm test
 npm run build
 npm run build:icons
 npm run zip
+npm run zip:firefox
 ```
 
 ## Privacy

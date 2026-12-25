@@ -42,4 +42,4 @@ const icons = {
 export const renderIcons = () => createIcons({ icons });
 
 export const icon = (name, cls = 'w-3.5 h-3.5') => 
-  `<i data-lucide="${name}" class="${cls} inline-block align-middle"></i>`;
+  `<i data-lucide="${name.replace(/\B[A-Z]/g, '-$&').toLowerCase()}" class="${cls} inline-block align-middle"></i>`;

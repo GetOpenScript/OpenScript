@@ -1,6 +1,6 @@
 {
   "name": "openscript",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,9 @@
     "build:icons": "node scripts/generate-icons.js",
     "screenshot": "node scripts/make-screenshot.js",
     "zip": "node scripts/build-zip.js",
+    "zip:firefox": "node scripts/build-zip.js firefox",
     "publish": "node scripts/publish.js",
+    "publish:firefox": "node scripts/publish-firefox.js",
     "test": "node --test"
   },
   "dependencies": {
