@@ -19,7 +19,8 @@ async function generate() {
     .toBuffer();
 
   const screenshots = [
-    ['public/screenshot1.png', 'public/store-screenshot-1280x800.png'],
+    ['public/browse.png', 'public/store-browse-1280x800.png'],
+    ['public/script-page.png', 'public/store-script-page-1280x800.png'],
     ['public/scripts.png', 'public/store-scripts-1280x800.png'],
     ['public/secrets.png', 'public/store-secrets-1280x800.png']
   ];

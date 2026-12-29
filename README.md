@@ -4,9 +4,9 @@ A lightweight, modern script manager built on Manifest V3 and the native `userSc
 
 **[Install from Chrome Web Store](https://chromewebstore.google.com/detail/openscript/dkelmgdchndagjemmodhkphdikhpnfol)**
 
-| Empty state | Scripts | Secrets |
-| :---: | :---: | :---: |
-| ![OpenScript empty state](public/screenshot1.png) | ![OpenScript scripts](public/scripts.png) | ![OpenScript secrets](public/secrets.png) |
+| Browse | Script page | Scripts | Secrets |
+| :---: | :---: | :---: | :---: |
+| ![Browse tab](public/browse.png) | ![A script's page in the store](public/script-page.png) | ![Installed scripts](public/scripts.png) | ![Secrets](public/secrets.png) |
 
 ## Prerequisites
 

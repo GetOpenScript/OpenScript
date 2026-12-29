@@ -15,12 +15,7 @@ execFileSync(process.execPath, ['node_modules/vite/bin/vite.js', 'build'], { std
   'dist/icons/OpenScript_v2.png',
   'dist/icons/OpenScript_v3.png',
   'dist/icons/logo.png',
-  'dist/screenshot1.png',
-  'dist/scripts.png',
-  'dist/secrets.png',
-  'dist/store-screenshot-1280x800.png',
-  'dist/store-scripts-1280x800.png',
-  'dist/store-secrets-1280x800.png'
+  ...['browse', 'script-page', 'scripts', 'secrets'].flatMap(n => [`dist/${n}.png`, `dist/store-${n}-1280x800.png`])
 ].forEach(f => {
   if (fs.existsSync(f)) fs.unlinkSync(f);
 });
