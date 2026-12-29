@@ -4,11 +4,10 @@ import {
 import { parseMeta, getBoilerplate, getMetaRunAt } from './utils/parser.js';
 import { isUserScriptsAvailable, getTabButtons, clickTabButton } from './utils/userScripts.js';
 import { renderIcons, icon } from './utils/icons.js';
-import { esc } from './utils/html.js';
-import { fetchIndex, fetchReadme } from './utils/store.js';
+import { esc, footer } from './utils/html.js';
+import { fetchIndex, fetchReadme, markEdited } from './utils/store.js';
 import { renderReadme } from './utils/markdown.js';
-import { renderStore, installedOf, pastedCopyOf } from './store-view.js';
-import { VERSION } from './version.js';
+import { renderStore, storeTag, installedOf, pastedCopyOf } from './store-view.js';
 
 // Application State
 const state = {
@@ -21,7 +20,7 @@ const state = {
   search: '',
   tabId: null,
   buttons: {}, // scriptId -> OpenScript.button registrations in the active tab
-  store: { index: null, error: '', search: '', id: null, readmes: {}, auto: {}, busy: null },
+  store: { index: null, error: '', search: '', id: null, readmes: {}, auto: {}, busy: null, from: '' },
   newSecret: null, // secret to fill in for a store script, which the popup then returns to
 };
 
@@ -123,9 +122,7 @@ const saveCurrentScript = async () => {
     code,
     enabled: existing ? existing.enabled : true,
     updatedAt: Date.now(),
-    ...(existing?.store && {
-      store: { ...existing.store, edited: existing.store.edited || existing.code.trim() !== code },
-    }),
+    ...(existing?.store && existing.code.trim() !== code && { store: markEdited(existing.store) }),
   });
 
   await changeScripts(scripts => scripts.some(s => s.id === state.editingId)
@@ -185,16 +182,18 @@ const openStore = async (id = null) => {
   if (state.tab === 'store' && state.store.id === id) render();
 };
 
-const installFromStore = async (id, question = '') => {
+const installFromStore = async id => {
+  let question;
   const entry = state.store.index.find(s => s.id === id);
   const copy = pastedCopyOf(state, entry);
-  const updating = !!installedOf(state, entry);
+  const installed = installedOf(state, entry);
   if (copy) question = `Replace the code of your copy of "${entry.name}"?`;
+  if (installed?.store.edited) question = `Replace your edits with the store's v${entry.version}?`;
   if (state.store.busy || (question && !confirm(question))) return;
   state.store.busy = id;
   render();
   const result = await chrome.runtime.sendMessage({
-    type: 'STORE_INSTALL', entry, replaceId: copy?.id, autoUpdate: updating ? undefined : state.store.auto[id],
+    type: 'STORE_INSTALL', entry, replaceId: copy?.id, autoUpdate: installed ? undefined : state.store.auto[id],
   });
   state.store.busy = null;
   setScripts(await getScripts());
@@ -202,8 +201,8 @@ const installFromStore = async (id, question = '') => {
   const missing = entry.secrets.filter(s => !s.optional && !state.secrets[s.key]).map(s => s.key);
   if (!result?.ok) showToast(`Not installed: ${result?.error}`, true);
   else if (!result.sync.success) showToast(`Installed, but not running: ${result.sync.errors[0]}`, true);
-  else if (missing.length) showToast(`Installed. Add ${missing[0]} to use it`);
-  else showToast(updating ? `Updated to v${entry.version}` : 'Installed! Reload the page to run it');
+  else if (missing.length) showToast(`${installed ? 'Updated' : 'Installed'}. Add ${missing[0]} to use it`);
+  else showToast(installed ? `Updated to v${entry.version}` : 'Installed! Reload the page to run it');
 };
 
 const toggleAutoUpdate = async id => {
@@ -213,8 +212,10 @@ const toggleAutoUpdate = async id => {
     return render();
   }
   const autoUpdate = !script.store.autoUpdate;
+  const { edited, available } = script.store;
+  if (autoUpdate && edited && available && !confirm(`Replace your edits with the store's v${available}?`)) return;
   await changeScripts(scripts => scripts.map(s =>
-    s.id === script.id ? { ...s, store: { ...s.store, autoUpdate } } : s));
+    s.id === script.id ? { ...s, store: { ...s.store, autoUpdate, resume: false } } : s));
   render();
   if (!autoUpdate) return;
   await chrome.runtime.sendMessage({ type: 'STORE_CHECK' });
@@ -223,11 +224,14 @@ const toggleAutoUpdate = async id => {
 };
 
 const storeActions = {
-  open: openStore,
-  back: () => openStore(),
+  open: id => {
+    state.store.from = state.tab;
+    return openStore(id);
+  },
+  back: () => state.store.from === 'list' ? setTab('list') : openStore(),
   reload: loadStore,
   install: id => installFromStore(id),
-  restore: id => installFromStore(id, 'Replace your edits with the store version?'),
+  restore: id => installFromStore(id),
   auto: toggleAutoUpdate,
   remove: id => deleteScript(state.scripts.find(s => s.store?.id === id).id),
   secret: key => {
@@ -244,7 +248,6 @@ const renderHeader = () => `
       <img src="/icons/icon-16.png" class="w-4 h-4 rounded-sm" />
       <span class="font-bold text-sm tracking-tight text-slate-900 flex items-center gap-1.5">
         OpenScript
-        <span class="desktop-only text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 text-sky-700 border border-slate-200">${VERSION}</span>
       </span>
     </div>
     <nav class="flex items-center gap-1 text-xs font-medium whitespace-nowrap">
@@ -319,9 +322,9 @@ const renderScriptList = () => {
                     s.enabled ? 'translate-x-3' : 'translate-x-0'
                   }"></span>
                 </button>
-                <span class="font-semibold text-xs text-slate-900 truncate cursor-pointer hover:text-sky-600" data-action="edit" data-id="${s.id}">
+                <button class="tap font-semibold text-xs text-slate-900 truncate cursor-pointer hover:text-sky-600" ${s.store ? `data-store="open" data-id="${esc(s.store.id)}"` : `data-action="edit" data-id="${s.id}"`}>
                   ${esc(s.name)}
-                </span>
+                </button>
                 ${s.version ? `<span class="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -334,11 +337,8 @@ const renderScriptList = () => {
               </div>
             </div>
             ${s.description ? `<p class="text-[11px] text-slate-600 line-clamp-1">${esc(s.description)}</p>` : ''}
-            ${s.store?.available ? `
-              <button data-store="open" data-id="${esc(s.store.id)}" class="tap self-start text-[11px] font-medium px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer">
-                Update to v${esc(s.store.available)}
-              </button>` : ''}
-            <div class="flex flex-wrap gap-1 mt-0.5">
+            <div class="flex flex-wrap items-center gap-1 mt-0.5">
+              ${s.store ? storeTag(s.store) : ''}
               ${(s.matches || ['*://*/*']).slice(0, 3).map(m => `
                 <span class="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 text-sky-700 border border-slate-200 rounded">
                   ${esc(m)}
@@ -372,10 +372,7 @@ const renderScriptList = () => {
           </div>
         `}
       </div>
-      <footer class="bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-500 shrink-0 font-mono">
-        <span>${state.scripts.filter(s => s.enabled).length} active / ${state.scripts.length} total</span>
-        <span>Storage: storage.local</span>
-      </footer>
+      ${footer(`${state.scripts.filter(s => s.enabled).length} active / ${state.scripts.length} total`, 'Storage: storage.local')}
     </div>
   `;
 };
@@ -406,9 +403,6 @@ const renderEditor = () => {
           <button id="btn-cancel-edit" class="bg-white hover:bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded border border-slate-300 cursor-pointer transition-colors">
             cancel
           </button>
-          <button id="btn-reset-boilerplate" class="bg-white hover:bg-slate-100 text-slate-600 text-xs px-2 py-1 rounded border border-slate-300 cursor-pointer transition-colors" title="Insert default template">
-            template
-          </button>
         </div>
 
         <div class="flex items-center gap-1.5">
@@ -422,9 +416,7 @@ const renderEditor = () => {
       </div>
 
       <!-- Notice Bar -->
-      <footer class="bg-slate-100 border-t border-slate-200 px-3 py-1 text-[10px] text-slate-500 font-mono shrink-0">
-        notice: scripts run asynchronously with env, storage, and cached @require libraries.
-      </footer>
+      ${footer(script?.store?.autoUpdate ? 'From the store. Saving changes pauses its updates' : 'Runs async with env, storage and @require')}
     </div>
   `;
 };
@@ -508,10 +500,7 @@ const token = env.GH_PAT;</pre>
         </div>
       </div>
 
-      <footer class="bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-500 shrink-0 font-mono">
-        <span>${keys.length} secrets stored</span>
-        <span>Storage: storage.sync</span>
-      </footer>
+      ${footer(`${keys.length} secrets stored`, 'Storage: storage.sync')}
     </div>
   `;
 };
@@ -621,16 +610,6 @@ const bindEvents = () => {
   // Editor Actions
   $('#btn-save-script')?.addEventListener('click', saveCurrentScript);
   $('#btn-cancel-edit')?.addEventListener('click', () => setTab('list'));
-  $('#btn-reset-boilerplate')?.addEventListener('click', () => {
-    const el = $('#editor-code');
-    if (el && confirm('Reset code to default boilerplate?')) {
-      el.value = getBoilerplate();
-      const sel = $('#run-at-select');
-      const script = state.scripts.find(s => s.id === state.editingId);
-      if (sel) sel.value = script?.runAt || 'document_idle';
-    }
-  });
-
   // Tab key indent & metadata sync in editor
   const textarea = $('#editor-code');
   if (textarea) {

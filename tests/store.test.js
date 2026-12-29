@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { parseMeta } from '../src/utils/parser.js';
 import { buildScriptCode, scopeSecrets } from '../src/utils/userScripts.js';
-import { addedAccess, isNewer, fetchIndex, installStoreScript, checkStoreUpdates } from '../src/utils/store.js';
+import { addedAccess, isNewer, fetchIndex, installStoreScript, checkStoreUpdates, markEdited } from '../src/utils/store.js';
 
 const source = (version, { lines = [], body = `console.log('${version}')` } = {}) => `// ==UserScript==
 // @name         Demo
@@ -122,7 +122,7 @@ test('updates wait when auto-update is off, access grows, or the script was edit
     [{ autoUpdate: true }, source('1.1.0'), true],
   ]) {
     const { data, publish } = await installed(options);
-    if (edit) data.scripts[0].store.edited = true;
+    if (edit) data.scripts[0].store = markEdited(data.scripts[0].store);
     publish(next);
     assert.equal(await checkStoreUpdates(), false);
     assert.equal(data.scripts[0].version, '1.0.0');
@@ -131,12 +131,31 @@ test('updates wait when auto-update is off, access grows, or the script was edit
 });
 
 test('a script removed or edited during the download stays that way', async () => {
-  for (const change of [scripts => scripts.pop(), scripts => { scripts[0].store.edited = true; }]) {
+  for (const change of [scripts => scripts.pop(), scripts => { scripts[0].store = markEdited(scripts[0].store); }]) {
     const { data, store, publish } = await installed({ autoUpdate: true });
     publish(source('1.1.0'));
     store.onCode = () => change(data.scripts);
     assert.equal(await checkStoreUpdates(), false);
     assert.ok(!data.scripts.length || data.scripts[0].version === '1.0.0');
+  }
+});
+
+test('an edited script updates again once auto-update is back on', async () => {
+  const { data, publish } = await installed();
+  data.scripts[0].store = { ...markEdited(data.scripts[0].store), autoUpdate: true, resume: false };
+  publish(source('1.1.0'));
+  assert.equal(await checkStoreUpdates(), true);
+  assert.equal(data.scripts[0].version, '1.1.0');
+  assert.equal(data.scripts[0].store.edited, undefined);
+});
+
+test('replacing edits by hand restores the auto-update choice from before them', async () => {
+  for (const autoUpdate of [true, false]) {
+    const { data, store } = await installed({ autoUpdate });
+    data.scripts[0].store = markEdited(markEdited(data.scripts[0].store));
+    assert.equal(data.scripts[0].store.autoUpdate, false);
+    await installStoreScript(store.entries[0]);
+    assert.equal(data.scripts[0].store.autoUpdate, autoUpdate);
   }
 });
 

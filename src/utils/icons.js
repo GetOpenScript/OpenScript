@@ -18,7 +18,8 @@ import {
   Sliders,
   Info,
   ArrowLeft,
-  Package
+  Package,
+  Store
 } from 'lucide';
 
 const icons = {
@@ -40,7 +41,8 @@ const icons = {
   Sliders,
   Info,
   ArrowLeft,
-  Package
+  Package,
+  Store
 };
 
 export const renderIcons = () => createIcons({ icons });

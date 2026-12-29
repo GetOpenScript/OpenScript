@@ -68,13 +68,19 @@ export const installStoreScript = async (entry, { replaceId, autoUpdate } = {}) 
   const code = await downloadScript(entry);
   return updateScripts(scripts => {
     const old = scripts.find(s => s.store?.id === entry.id) || scripts.find(s => s.id === replaceId);
-    const next = applyEntry(old, entry, code, autoUpdate ?? old?.store?.autoUpdate);
+    const next = applyEntry(old, entry, code, autoUpdate ?? (old?.store && !!(old.store.autoUpdate || old.store.resume)));
     return old ? scripts.map(s => s === old ? next : s) : [next, ...scripts];
   });
 };
 
+// Editing turns auto-update off. The user can turn it on again, and then the next update replaces the edits.
+// `resume` remembers that it was on, for when the edits are replaced by hand.
+export const markEdited = store => (
+  { ...store, edited: true, autoUpdate: false, resume: store.autoUpdate || store.resume }
+);
+
 const canAutoUpdate = (script, entry) =>
-  script.store.autoUpdate && !script.store.edited && !addedAccess(parseMeta(script.code), entry).length;
+  script.store.autoUpdate && !addedAccess(parseMeta(script.code), entry).length;
 
 // Applies what may update by itself and marks the rest as available. Returns whether any code changed.
 export const checkStoreUpdates = async () => {

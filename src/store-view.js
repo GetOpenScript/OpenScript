@@ -1,6 +1,6 @@
 // Templates for the Browse tab: the script list and a script's own page.
 
-import { esc } from './utils/html.js';
+import { esc, footer } from './utils/html.js';
 import { icon } from './utils/icons.js';
 import { addedAccess, isNewer, STORE_PAGE } from './utils/store.js';
 import { parseMeta } from './utils/parser.js';
@@ -23,6 +23,15 @@ const installButton = (state, entry) => {
   return label
     ? `<button data-store="install" data-id="${entry.id}" class="${PRIMARY}" ${busy ? 'disabled' : ''}>${busy ? 'Working…' : label}</button>`
     : `<span class="text-[11px] font-medium text-emerald-700 flex items-center gap-1 shrink-0">${icon('Check', 'w-3 h-3')} Installed</span>`;
+};
+
+// The one mark a store script has in the Scripts tab: its update state, which opens its store page
+export const storeTag = ({ available, edited, autoUpdate, resume, id }) => {
+  const updates = autoUpdate ? 'Auto-updates' : resume ? 'Updates paused' : 'Updates off';
+  const label = available ? `Update to v${esc(available)}` : edited ? `Edited, ${updates.toLowerCase()}` : updates;
+  return `<button data-store="open" data-id="${esc(id)}" title="Open its store page" class="text-[10px] px-1.5 py-0.2 rounded border inline-flex items-center gap-1 cursor-pointer ${
+    available ? 'font-medium bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' : 'bg-white text-slate-500 border-slate-200 hover:text-sky-700 hover:border-slate-300'
+  }">${icon('Store', 'w-2.5 h-2.5')} ${label}</button>`;
 };
 
 const secretBadge = ({ secrets }) => {
@@ -68,10 +77,8 @@ const renderList = state => `
       class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded w-full focus:outline-none focus:border-slate-500 font-mono" />
   </div>
   <div id="scroll" class="flex-1 overflow-y-auto p-2.5 space-y-2">${renderCards(state)}</div>
-  <footer class="bg-white border-t border-slate-200 px-3 py-1.5 flex items-center justify-between text-[10px] text-slate-500 shrink-0 font-mono">
-    <span>${state.store.index?.length ?? 0} scripts</span>
-    <a href="${STORE_PAGE}" target="_blank" rel="noopener noreferrer" class="hover:text-sky-700">GetOpenScript/Store</a>
-  </footer>`;
+  ${footer(`${state.store.index?.length ?? 0} scripts`,
+    `<a href="${STORE_PAGE}" target="_blank" rel="noopener noreferrer" class="hover:text-sky-700">GetOpenScript/Store</a>`)}`;
 
 const notice = html => `<div class="bg-amber-50 border border-amber-200 text-amber-950 rounded p-2 text-[11px] leading-snug">${html}</div>`;
 
@@ -82,7 +89,9 @@ const renderNotices = (state, entry, script) => {
     copy && notice('You already have your own copy of this script. Installing replaces its code and keeps its saved data.'),
     added.length && notice(`Version ${esc(entry.version)} asks for something new, so it waits for you:
       <span class="flex flex-wrap gap-1 mt-1">${chips(added)}</span>`),
-    script?.store.edited && notice(`You edited this script, so auto-update is paused.
+    script?.store.edited && notice(`${script.store.autoUpdate
+      ? 'You edited this script. The next update will replace your edits.'
+      : 'You edited this script, so auto-update is off. If you turn it on, the next update replaces your edits.'}
       <button data-store="restore" data-id="${entry.id}" class="tap underline font-medium cursor-pointer">Restore the store version</button>`),
   ].filter(Boolean).join('');
 };
@@ -124,7 +133,7 @@ const renderPage = (state, entry) => {
   const readme = state.store.readmes[entry.id];
   return `
     <div class="bg-white border-b border-slate-200 px-2.5 py-2 flex items-center gap-2 shrink-0">
-      <button data-store="back" class="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer" title="Back to all scripts">${icon('ArrowLeft', 'w-4 h-4')}</button>
+      <button data-store="back" class="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer" title="Back">${icon('ArrowLeft', 'w-4 h-4')}</button>
       <div class="min-w-0 flex-1">
         <h1 class="font-semibold text-xs text-slate-900 leading-tight">${esc(entry.name)}</h1>
         <span class="text-[10px] font-mono text-slate-500">${updateFor(script, entry) ? `v${esc(script.store.version)} → ` : ''}v${esc(entry.version)}</span>

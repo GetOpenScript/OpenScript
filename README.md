@@ -25,7 +25,8 @@ The **Browse** tab lists scripts from [GetOpenScript/Store](https://github.com/G
 
 - **Auto-update** is on for each script you install, with a switch to turn it off. OpenScript checks every 6 hours while the browser is open.
 - An update that adds a site, library or secret waits for you to accept it.
-- Editing a store script pauses its auto-update, so your changes aren't replaced. You can restore the store version from its page.
+- Editing a store script turns its auto-update off, so your changes aren't replaced. You can turn it on again, and the next update then replaces them, or restore the store version from its page.
+- In **Scripts**, store scripts have a small tag that shows whether they update by themselves. Press the tag or the name to open the script's store page.
 - If you already pasted the same script yourself, installing replaces its code and keeps its saved data.
 
 ## Writing scripts
