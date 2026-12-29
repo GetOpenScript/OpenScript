@@ -10,9 +10,17 @@ export const getMetaRunAt = code => {
   return RUN_AT_OPTIONS.has(val) ? val : null;
 };
 
+// "NAME - text" is required, "[NAME] - text" is optional, "[NAME=value] - text" has a default
+const parseSecret = line => {
+  const [, required, key = required, fallback = '', description = ''] = line.match(
+    /^(?:(\w+)|\[(\w+)(?:=([^\]]*))?\])(?:\s+-\s+(.*))?$/,
+  ) || [];
+  return key ? [{ key: key.toUpperCase(), optional: !required, default: fallback.trim(), description: description.trim() }] : [];
+};
+
 export const parseMeta = code => {
   const block = code.match(/\/\/ ==UserScript==([\s\S]*?)\/\/ ==\/UserScript==/)?.[1] || '';
-  const meta = { match: [], require: [] };
+  const meta = { match: [], require: [], secret: [] };
 
   for (const line of block.split('\n')) {
     const m = line.match(/\/\/\s*@([\w-]+)\s+(.*)/);
@@ -21,7 +29,8 @@ export const parseMeta = code => {
     const k = rawK.trim().toLowerCase();
     const v = rawV.trim();
 
-    if (MULTI_KEYS.has(k)) meta[k].push(v);
+    if (k === 'secret') meta.secret.push(...parseSecret(v));
+    else if (MULTI_KEYS.has(k)) meta[k].push(v);
     else if (SINGLE_KEYS.has(k)) meta[k] = v;
   }
 
@@ -32,6 +41,7 @@ export const parseMeta = code => {
     matches: meta.match.length ? meta.match : ['*://*/*'],
     runAt: (meta['run-at'] || 'document_idle').replace('-', '_'),
     requires: meta.require,
+    secrets: meta.secret,
   };
 };
 

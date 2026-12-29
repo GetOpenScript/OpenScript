@@ -26,6 +26,7 @@ test('parseMeta extracts only OpenScript metadata', () => {
     matches: ['https://example.com/*'],
     runAt: 'document_start',
     requires: ['https://cdn.example/library.js'],
+    secrets: [],
   });
 });
 
@@ -129,7 +130,7 @@ test('refreshRequireCaches downloads once and falls back to cached code', async 
 test('syncUserScripts migrates tokens and registers isolated script worlds', async () => {
   const originalChrome = globalThis.chrome;
   const data = {
-    scripts: [{ id: 'script_1', name: 'One', code: 'return;', enabled: true, matches: ['*://*/*'] }],
+    scripts: [{ id: 'script_1', name: 'One', code: '// ==UserScript==\n// @secret TOKEN\n// ==/UserScript==\nreturn;', enabled: true, matches: ['*://*/*'] }],
     secrets: { TOKEN: 'secret' },
   };
   let registered;

@@ -12,6 +12,14 @@ export const getScripts = async () =>
 export const saveScripts = scripts => 
   chrome.storage.local.set({ scripts });
 
+// Every read-modify-write goes through here: the popup and the background worker both change scripts,
+// and a whole-list save from a stale copy would undo the other side's update.
+export const updateScripts = change => navigator.locks.request('scripts', async () => {
+  const scripts = change(await getScripts());
+  await saveScripts(scripts);
+  return scripts;
+});
+
 export const getSecrets = async () => 
   (await chrome.storage.sync.get('secrets'))?.secrets || {};
 

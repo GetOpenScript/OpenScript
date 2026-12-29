@@ -89,6 +89,8 @@ if (res.ok) {
 ### 3. POST Request with JSON Body
 
 ```javascript
+// Needs this in the metadata block:
+// @secret       API_KEY  - Your example.com key
 const res = await OpenScript.fetch('https://api.example.com/items', {
   method: 'POST',
   headers: {

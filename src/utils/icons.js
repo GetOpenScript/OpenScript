@@ -16,7 +16,9 @@ import {
   ExternalLink,
   RotateCcw,
   Sliders,
-  Info
+  Info,
+  ArrowLeft,
+  Package
 } from 'lucide';
 
 const icons = {
@@ -36,7 +38,9 @@ const icons = {
   ExternalLink,
   RotateCcw,
   Sliders,
-  Info
+  Info,
+  ArrowLeft,
+  Package
 };
 
 export const renderIcons = () => createIcons({ icons });

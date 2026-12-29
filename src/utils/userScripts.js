@@ -1,4 +1,4 @@
-import { getScripts, saveScripts, getSecrets } from './storage.js';
+import { getScripts, updateScripts, getSecrets } from './storage.js';
 import { normalizeMatch, parseMeta, getMetaRunAt } from './parser.js';
 import { VERSION } from '../version.js';
 
@@ -112,11 +112,19 @@ ${code}
 })()).catch(error => console.error('[OpenScript] Script failed:', error));
 `;
 
+// A script only receives the secrets it declares, or their defaults.
+export const scopeSecrets = (script, secrets) => Object.fromEntries(
+  parseMeta(script.code || '').secrets.flatMap(({ key, default: fallback }) => {
+    const value = (Object.hasOwn(secrets, key) && secrets[key]) || fallback;
+    return value ? [[key, value]] : [];
+  }),
+);
+
 export const buildScriptCode = (script, secrets = {}) => [
   ...(script.requires || []).map(url =>
     `// [OpenScript @require ${url}]\n${script.requireCache?.[url] || ''}`
   ),
-  wrapScriptCode(script.code, secrets, script.storageToken),
+  wrapScriptCode(script.code, scopeSecrets(script, secrets), script.storageToken),
 ].join('\n\n');
 
 const download = async url => {
@@ -179,7 +187,13 @@ export const syncUserScripts = async ({ refreshRequires = false } = {}) => {
     ({ scripts, warnings } = await refreshRequireCaches(scripts));
     changed = true;
   }
-  if (changed) await saveScripts(scripts);
+  if (changed) {
+    const synced = new Map(scripts.map(s => [s.id, s]));
+    scripts = await updateScripts(current => current.map(s => {
+      const { code, runAt, requires, requireCache, storageToken } = synced.get(s.id) || {};
+      return code === s.code && storageToken ? { ...s, runAt, requires, requireCache, storageToken } : s;
+    }));
+  }
   if (!available)
     return { success: false, errors: ['Allow User Scripts is disabled'], warnings };
 

@@ -1,14 +1,18 @@
 import {
-  getScripts, saveScripts, getSecrets, saveSecrets, garbageCollectScriptStorage,
+  getScripts, updateScripts, getSecrets, saveSecrets, garbageCollectScriptStorage,
 } from './utils/storage.js';
 import { parseMeta, getBoilerplate, getMetaRunAt } from './utils/parser.js';
 import { isUserScriptsAvailable, getTabButtons, clickTabButton } from './utils/userScripts.js';
 import { renderIcons, icon } from './utils/icons.js';
+import { esc } from './utils/html.js';
+import { fetchIndex, fetchReadme } from './utils/store.js';
+import { renderReadme } from './utils/markdown.js';
+import { renderStore, installedOf, pastedCopyOf } from './store-view.js';
 import { VERSION } from './version.js';
 
 // Application State
 const state = {
-  tab: 'list', // 'list' | 'editor' | 'secrets'
+  tab: 'list', // 'list' | 'editor' | 'secrets' | 'store'
   editingId: null,
   scripts: [],
   secrets: {},
@@ -17,10 +21,11 @@ const state = {
   search: '',
   tabId: null,
   buttons: {}, // scriptId -> OpenScript.button registrations in the active tab
+  store: { index: null, error: '', search: '', id: null, readmes: {}, auto: {}, busy: null },
+  newSecret: null, // secret to fill in for a store script, which the popup then returns to
 };
 
 const $ = sel => document.querySelector(sel);
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const app = $('#app');
 const isFirefox = !!chrome.runtime.getManifest().browser_specific_settings;
 const isAndroid = /Android/.test(navigator.userAgent); // storage.sync stays on the device there
@@ -41,17 +46,20 @@ const showToast = (msg, isErr = false) => {
   toastTimeout = setTimeout(() => el.classList.add('hidden'), 2200);
 };
 
+const setScripts = scripts => state.scripts = scripts.map(s => ({
+  ...s,
+  version: parseMeta(s.code || '').version,
+  runAt: getMetaRunAt(s.code || '') || s.runAt || 'document_idle',
+}));
+const changeScripts = async change => setScripts(await updateScripts(change));
+
 // Initialize & Load
 const init = async () => {
   state.userScriptsReady = await isUserScriptsAvailable();
   await syncScripts(false);
   const [scripts, secrets] = await Promise.all([getScripts(), getSecrets()]);
   await garbageCollectScriptStorage(scripts.map(s => s.id));
-  state.scripts = scripts.map(s => ({
-    ...s,
-    version: parseMeta(s.code || '').version,
-    runAt: getMetaRunAt(s.code || '') || s.runAt || 'document_idle',
-  }));
+  setScripts(scripts);
   state.secrets = secrets;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   state.tabId = tab?.id ?? null;
@@ -63,17 +71,18 @@ const init = async () => {
 const setTab = (tab, editingId = null) => {
   state.tab = tab;
   state.editingId = editingId;
+  if (tab !== 'secrets') state.newSecret = null;
   render();
 };
 
 const toggleScript = async id => {
   const s = state.scripts.find(x => x.id === id);
   if (!s) return;
-  s.enabled = !s.enabled;
-  await saveScripts(state.scripts);
+  const enabled = !s.enabled;
+  await changeScripts(scripts => scripts.map(x => x.id === id ? { ...x, enabled } : x));
   await syncScripts(false);
   render();
-  showToast(`Script ${s.enabled ? 'enabled' : 'disabled'}`);
+  showToast(`Script ${enabled ? 'enabled' : 'disabled'}`);
 };
 
 const runButton = async (scriptId, id) => {
@@ -87,8 +96,7 @@ const runButton = async (scriptId, id) => {
 
 const deleteScript = async id => {
   if (!confirm('Delete this user script?')) return;
-  state.scripts = state.scripts.filter(s => s.id !== id);
-  await saveScripts(state.scripts);
+  await changeScripts(scripts => scripts.filter(s => s.id !== id));
   await Promise.all([syncScripts(false), garbageCollectScriptStorage(state.scripts.map(s => s.id))]);
   render();
   showToast('Script deleted');
@@ -101,8 +109,9 @@ const saveCurrentScript = async () => {
   if (!code) return showToast('Script cannot be empty', true);
 
   const meta = parseMeta(code);
-  const existing = state.scripts.find(s => s.id === state.editingId);
-  const scriptObj = {
+  const runAt = getMetaRunAt(code) || $('#run-at-select')?.value || 'document_idle';
+  const build = existing => ({
+    ...existing,
     id: state.editingId || `script_${Date.now()}`,
     name: meta.name,
     version: meta.version,
@@ -110,20 +119,20 @@ const saveCurrentScript = async () => {
     matches: meta.matches,
     requires: meta.requires,
     requireCache: existing?.requireCache || {},
-    storageToken: existing?.storageToken,
-    runAt: getMetaRunAt(code) || $('#run-at-select')?.value || 'document_idle',
+    runAt,
     code,
     enabled: existing ? existing.enabled : true,
     updatedAt: Date.now(),
-  };
+    ...(existing?.store && {
+      store: { ...existing.store, edited: existing.store.edited || existing.code.trim() !== code },
+    }),
+  });
 
-  state.scripts = state.editingId
-    ? state.scripts.map(s => (s.id === state.editingId ? scriptObj : s))
-    : [scriptObj, ...state.scripts];
-
-  await saveScripts(state.scripts);
+  await changeScripts(scripts => scripts.some(s => s.id === state.editingId)
+    ? scripts.map(s => (s.id === state.editingId ? build(s) : s))
+    : [build(), ...scripts]);
   const result = await syncScripts(true);
-  state.scripts = await getScripts();
+  setScripts(await getScripts());
   setTab('list');
   if (!result.success) showToast(`Saved, but not synced: ${result.errors[0]}`, true);
   else if (result.warnings.length) showToast('Saved using cached dependencies');
@@ -137,7 +146,8 @@ const addSecret = async (key, val) => {
   state.secrets[k] = v;
   await saveSecrets(state.secrets);
   await syncScripts(false);
-  render();
+  if (state.newSecret) setTab('store');
+  else render();
   showToast(`Saved secret: ${k}`);
 };
 
@@ -150,6 +160,83 @@ const removeSecret = async k => {
   showToast(`Removed secret: ${k}`);
 };
 
+// Store
+const loadStore = async () => {
+  Object.assign(state.store, { index: null, error: '' });
+  render();
+  try {
+    state.store.index = await fetchIndex();
+  } catch (error) {
+    state.store.error = error.message;
+  }
+  if (state.tab === 'store') render();
+};
+
+const openStore = async (id = null) => {
+  state.store.id = id;
+  setTab('store');
+  if (!state.store.index) await loadStore();
+  if (!id || state.store.readmes[id]) return;
+  try {
+    state.store.readmes[id] = renderReadme(id, await fetchReadme(id));
+  } catch {
+    state.store.readmes[id] = '<p>The README could not be loaded.</p>';
+  }
+  if (state.tab === 'store' && state.store.id === id) render();
+};
+
+const installFromStore = async (id, question = '') => {
+  const entry = state.store.index.find(s => s.id === id);
+  const copy = pastedCopyOf(state, entry);
+  const updating = !!installedOf(state, entry);
+  if (copy) question = `Replace the code of your copy of "${entry.name}"?`;
+  if (state.store.busy || (question && !confirm(question))) return;
+  state.store.busy = id;
+  render();
+  const result = await chrome.runtime.sendMessage({
+    type: 'STORE_INSTALL', entry, replaceId: copy?.id, autoUpdate: updating ? undefined : state.store.auto[id],
+  });
+  state.store.busy = null;
+  setScripts(await getScripts());
+  render();
+  const missing = entry.secrets.filter(s => !s.optional && !state.secrets[s.key]).map(s => s.key);
+  if (!result?.ok) showToast(`Not installed: ${result?.error}`, true);
+  else if (!result.sync.success) showToast(`Installed, but not running: ${result.sync.errors[0]}`, true);
+  else if (missing.length) showToast(`Installed. Add ${missing[0]} to use it`);
+  else showToast(updating ? `Updated to v${entry.version}` : 'Installed! Reload the page to run it');
+};
+
+const toggleAutoUpdate = async id => {
+  const script = state.scripts.find(s => s.store?.id === id);
+  if (!script) {
+    state.store.auto[id] = !(state.store.auto[id] ?? true);
+    return render();
+  }
+  const autoUpdate = !script.store.autoUpdate;
+  await changeScripts(scripts => scripts.map(s =>
+    s.id === script.id ? { ...s, store: { ...s.store, autoUpdate } } : s));
+  render();
+  if (!autoUpdate) return;
+  await chrome.runtime.sendMessage({ type: 'STORE_CHECK' });
+  setScripts(await getScripts());
+  render();
+};
+
+const storeActions = {
+  open: openStore,
+  back: () => openStore(),
+  reload: loadStore,
+  install: id => installFromStore(id),
+  restore: id => installFromStore(id, 'Replace your edits with the store version?'),
+  auto: toggleAutoUpdate,
+  remove: id => deleteScript(state.scripts.find(s => s.store?.id === id).id),
+  secret: key => {
+    state.newSecret = key;
+    setTab('secrets');
+    $('#new-secret-val').focus();
+  },
+};
+
 // UI Templates
 const renderHeader = () => `
   <header class="bg-white border-b border-slate-200 px-3 py-2 flex fit items-center justify-between shrink-0 shadow-xs">
@@ -160,18 +247,23 @@ const renderHeader = () => `
         <span class="desktop-only text-[10px] font-mono px-1 py-0.2 rounded bg-slate-100 text-sky-700 border border-slate-200">${VERSION}</span>
       </span>
     </div>
-    <nav class="flex items-center gap-1.5 text-xs font-medium">
-      <button id="nav-list" class="px-2.5 py-1 rounded transition-colors ${
+    <nav class="flex items-center gap-1 text-xs font-medium whitespace-nowrap">
+      <button id="nav-list" class="px-2 py-1 rounded transition-colors ${
         state.tab === 'list' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
-        Scripts <span class="desktop-only text-[10px] opacity-75">(${state.scripts.length})</span>
+        Scripts <span class="desktop-only text-[10px] opacity-75">${state.scripts.length}</span>
       </button>
-      <button id="nav-secrets" class="px-2.5 py-1 rounded transition-colors ${
+      <button id="nav-store" class="px-2 py-1 rounded transition-colors ${
+        state.tab === 'store' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+      }">
+        Browse
+      </button>
+      <button id="nav-secrets" class="px-2 py-1 rounded transition-colors ${
         state.tab === 'secrets' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
-        Secrets <span class="desktop-only text-[10px] opacity-75">(${Object.keys(state.secrets).length})</span>
+        Secrets <span class="desktop-only text-[10px] opacity-75">${Object.keys(state.secrets).length}</span>
       </button>
-      <button id="nav-new" class="ml-1 text-amber-900 hover:text-amber-950 font-bold px-2 py-0.5 rounded border border-amber-300 bg-amber-100 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
+      <button id="nav-new" class="text-amber-900 hover:text-amber-950 font-bold px-2 py-0.5 rounded border border-amber-300 bg-amber-100 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
         ${icon('Plus', 'w-3 h-3')} New
       </button>
     </nav>
@@ -242,6 +334,10 @@ const renderScriptList = () => {
               </div>
             </div>
             ${s.description ? `<p class="text-[11px] text-slate-600 line-clamp-1">${esc(s.description)}</p>` : ''}
+            ${s.store?.available ? `
+              <button data-store="open" data-id="${esc(s.store.id)}" class="tap self-start text-[11px] font-medium px-2 py-0.5 rounded border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 cursor-pointer">
+                Update to v${esc(s.store.available)}
+              </button>` : ''}
             <div class="flex flex-wrap gap-1 mt-0.5">
               ${(s.matches || ['*://*/*']).slice(0, 3).map(m => `
                 <span class="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 text-sky-700 border border-slate-200 rounded">
@@ -264,10 +360,15 @@ const renderScriptList = () => {
           <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
             ${icon('FileCode', 'w-10 h-10 text-slate-300 mb-2')}
             <p class="text-xs font-medium text-slate-700">No user scripts found</p>
-            <p class="text-[11px] text-slate-500 mt-1 max-w-[240px]">Create a new OpenScript to get started.</p>
-            <button id="btn-empty-new" class="mt-4 bg-slate-900 text-white hover:bg-slate-800 font-semibold text-xs px-3.5 py-1.5 rounded shadow-sm cursor-pointer transition-colors">
-              + New Script
-            </button>
+            <p class="text-[11px] text-slate-500 mt-1 max-w-[240px]">Pick one from the store or write your own.</p>
+            <div class="mt-4 flex gap-2">
+              <button id="btn-empty-store" class="bg-slate-900 text-white hover:bg-slate-800 font-semibold text-xs px-3.5 py-1.5 rounded shadow-sm cursor-pointer transition-colors">
+                Browse scripts
+              </button>
+              <button id="btn-empty-new" class="bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 text-xs px-3.5 py-1.5 rounded cursor-pointer transition-colors">
+                + New Script
+              </button>
+            </div>
           </div>
         `}
       </div>
@@ -347,6 +448,7 @@ const renderSecrets = () => {
             id="new-secret-key" 
             type="text" 
             placeholder="KEY (e.g. GH_PAT)" 
+            value="${esc(state.newSecret || '')}"
             class="w-1/3 bg-slate-50 border border-slate-300 text-slate-900 text-xs px-2 py-1 rounded font-mono uppercase placeholder-slate-400 focus:outline-none focus:border-slate-500"
           />
           <input 
@@ -391,15 +493,18 @@ const renderSecrets = () => {
           <div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-500">
             ${icon('Key', 'w-8 h-8 text-slate-300 mb-2')}
             <p class="text-xs font-medium text-slate-700">No secrets configured</p>
-            <p class="text-[11px] text-slate-500 mt-1 max-w-[240px]">Add API tokens or credentials (like GH_PAT) here to securely access them in your user scripts.</p>
+            <p class="text-[11px] text-slate-500 mt-1 max-w-[240px]">Add API tokens or credentials (like GH_PAT) here. A script can only read the ones it lists.</p>
           </div>
         `}
 
         <div class="mt-4 p-2.5 bg-white border border-slate-200 rounded shadow-xs">
           <p class="text-[11px] text-slate-600 font-semibold mb-1">Code usage in scripts:</p>
-          <pre class="bg-slate-100 p-2 rounded text-[10px] font-mono text-emerald-800 border border-slate-200/80 overflow-x-auto">const token = OpenScript.env.GH_PAT;
-// or: const token = env.GH_PAT;
-const cache = await OpenScript.storage.get('cache');</pre>
+          <pre class="bg-slate-100 p-2 rounded text-[10px] font-mono text-emerald-800 border border-slate-200/80 overflow-x-auto">// @secret       GH_PAT  - Required
+// @secret       [GH_PAT]  - Optional
+// @secret       [GH_PAT=value]  - Optional, with a default
+
+const token = env.GH_PAT;</pre>
+          <p class="text-[11px] text-slate-600 mt-1">A script can only read the secrets it lists.</p>
         </div>
       </div>
 
@@ -412,11 +517,16 @@ const cache = await OpenScript.storage.get('cache');</pre>
 };
 
 // Main Render
+const scrolls = {};
+let view = '';
 const render = () => {
+  if ($('#scroll')) scrolls[view] = $('#scroll').scrollTop;
+  view = `${state.tab}/${state.store.id}`;
   let content = '';
   if (state.tab === 'list') content = renderScriptList();
   else if (state.tab === 'editor') content = renderEditor();
   else if (state.tab === 'secrets') content = renderSecrets();
+  else if (state.tab === 'store') content = renderStore(state);
 
   app.innerHTML = `
     ${renderHeader()}
@@ -427,6 +537,7 @@ const render = () => {
 
   renderIcons();
   bindEvents();
+  if ($('#scroll')) $('#scroll').scrollTop = scrolls[view] || 0;
 };
 
 // Event Bindings
@@ -435,6 +546,8 @@ const bindEvents = () => {
   $('#nav-brand')?.addEventListener('click', () => setTab('list'));
   $('#nav-list')?.addEventListener('click', () => setTab('list'));
   $('#nav-secrets')?.addEventListener('click', () => setTab('secrets'));
+  $('#nav-store')?.addEventListener('click', () => openStore());
+  $('#btn-empty-store')?.addEventListener('click', () => openStore());
   $('#nav-new')?.addEventListener('click', () => setTab('editor', null));
   $('#btn-empty-new')?.addEventListener('click', () => setTab('editor', null));
 
@@ -467,6 +580,20 @@ const bindEvents = () => {
       }
     });
   }
+
+  $('#store-search')?.addEventListener('input', e => {
+    state.store.search = e.target.value;
+    render();
+    const el = $('#store-search');
+    el.focus();
+    el.selectionStart = el.selectionEnd = el.value.length;
+  });
+  app.querySelectorAll('[data-store]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      storeActions[btn.dataset.store](btn.dataset.id);
+    });
+  });
 
   // Script List Actions (delegated)
   app.querySelectorAll('[data-action="toggle"]').forEach(btn => {

@@ -19,6 +19,15 @@ OpenScript requires Chrome 138 or newer. To run scripts:
 
 On Firefox 153 or newer (desktop or Android), open OpenScript and press **Allow**.
 
+## Browse the store
+
+The **Browse** tab lists scripts from [GetOpenScript/Store](https://github.com/GetOpenScript/Store). Open one to see its README, the sites it runs on and the secrets it reads, then press **Install**.
+
+- **Auto-update** is on for each script you install, with a switch to turn it off. OpenScript checks every 6 hours while the browser is open.
+- An update that adds a site, library or secret waits for you to accept it.
+- Editing a store script pauses its auto-update, so your changes aren't replaced. You can restore the store version from its page.
+- If you already pasted the same script yourself, installing replaces its code and keeps its saved data.
+
 ## Writing scripts
 
 Scripts use a small metadata block followed by ordinary JavaScript. OpenScript supplies the async wrapper, so top-level `await`, `return`, and isolated declarations work without boilerplate.
@@ -49,16 +58,24 @@ console.log(await response.json());
 | `@description` | Short summary displayed in the popup | No |
 | `@run-at` | `document_idle`, `document_start`, or `document_end` | No |
 | `@require` | HTTP(S) library URL; repeat for multiple libraries | No |
+| `@secret` | A secret the script reads: `NAME`, `[NAME]` or `[NAME=default]`, then ` - ` and what it is for; repeat for multiple secrets | To read secrets |
 
 The editor’s run-at selector is authoritative when a script is saved. Bare match URLs are normalized: `github.com/*` becomes `*://github.com/*`, and `https://github.com` becomes `https://github.com/*`.
 
 ### Secrets and environment variables
 
-Secrets saved in the popup are synchronized through `chrome.storage.sync` (Firefox for Android keeps them on the device) and exposed to every script through either namespace:
+Secrets saved in the popup are synchronized through `chrome.storage.sync` (Firefox for Android keeps them on the device) and passed to the scripts that declare them with `@secret`. A script can't read any other secret.
 
 ```javascript
-const token = OpenScript.env.GH_PAT;
-const sameToken = env.GH_PAT;
+// ==UserScript==
+// @name         Private Repo Stats
+// @match        https://github.com/*
+// @secret       SERVER_URL       - Required
+// @secret       [GH_PAT]         - Optional, undefined until you set it
+// @secret       [THEME=dark]     - Optional, "dark" until you set it
+// ==/UserScript==
+
+const token = env.GH_PAT; // or OpenScript.env.GH_PAT
 ```
 
 ### Per-script storage
@@ -132,6 +149,8 @@ npm run zip
 npm run zip:firefox
 ```
 
+Set `VITE_STORE_URL` when building to use another store, such as a local copy.
+
 ## Privacy
 
-OpenScript does not track users or send analytics. Script code and per-script state stay in `chrome.storage.local`; secrets use `chrome.storage.sync`. URLs declared with `@require` are contacted only to download their requested libraries. See the [Privacy Policy](PRIVACY.md).
+OpenScript does not track users or send analytics. Script code and per-script state stay in `chrome.storage.local`; secrets use `chrome.storage.sync`. URLs declared with `@require` are contacted only to download their requested libraries. The store is contacted when you open **Browse** and to check installed store scripts for updates. See the [Privacy Policy](PRIVACY.md).
