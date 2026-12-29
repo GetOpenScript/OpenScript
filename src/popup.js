@@ -38,7 +38,7 @@ const showToast = (msg, isErr = false) => {
   const el = $('#toast');
   if (!el) return;
   el.textContent = msg;
-  el.className = `fixed bottom-8 left-1/2 -translate-x-1/2 text-xs px-3 py-1.5 rounded shadow-lg transition-all z-50 font-medium ${
+  el.className = `fixed bottom-8 left-1/2 -translate-x-1/2 text-xs px-3 py-1.5 rounded-sm shadow-lg transition-all z-50 font-medium ${
     isErr ? 'bg-red-600 text-white' : 'bg-emerald-600 text-white'
   }`;
   clearTimeout(toastTimeout);
@@ -243,30 +243,30 @@ const storeActions = {
 
 // UI Templates
 const renderHeader = () => `
-  <header class="bg-white border-b border-slate-200 px-3 py-2 flex fit items-center justify-between shrink-0 shadow-xs">
+  <header class="bg-white border-b border-slate-200 px-3 py-2 flex fit items-center justify-between shrink-0">
     <div class="flex items-center gap-2 cursor-pointer" id="nav-brand">
-      <img src="/icons/icon-16.png" class="w-4 h-4 rounded-sm" />
+      <img src="/icons/icon-16.png" class="w-4 h-4 rounded-xs" />
       <span class="font-bold text-sm tracking-tight text-slate-900 flex items-center gap-1.5">
         OpenScript
       </span>
     </div>
     <nav class="flex items-center gap-1 text-xs font-medium whitespace-nowrap">
-      <button id="nav-list" class="px-2 py-1 rounded transition-colors ${
-        state.tab === 'list' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+      <button id="nav-list" class="px-2 py-1 rounded-sm transition-colors ${
+        state.tab === 'list' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
         Scripts <span class="desktop-only text-[10px] opacity-75">${state.scripts.length}</span>
       </button>
-      <button id="nav-store" class="px-2 py-1 rounded transition-colors ${
-        state.tab === 'store' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+      <button id="nav-store" class="px-2 py-1 rounded-sm transition-colors ${
+        state.tab === 'store' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
         Browse
       </button>
-      <button id="nav-secrets" class="px-2 py-1 rounded transition-colors ${
-        state.tab === 'secrets' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300 shadow-xs' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+      <button id="nav-secrets" class="px-2 py-1 rounded-sm transition-colors ${
+        state.tab === 'secrets' ? 'bg-slate-100 text-slate-900 font-semibold border border-slate-300' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
       }">
         Secrets <span class="desktop-only text-[10px] opacity-75">${Object.keys(state.secrets).length}</span>
       </button>
-      <button id="nav-new" class="text-amber-900 hover:text-amber-950 font-bold px-2 py-0.5 rounded border border-amber-300 bg-amber-100 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
+      <button id="nav-new" class="text-amber-900 hover:text-amber-950 font-bold px-2 py-0.5 rounded-sm border border-amber-300 bg-amber-100 hover:bg-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
         ${icon('Plus', 'w-3 h-3')} New
       </button>
     </nav>
@@ -283,7 +283,7 @@ const renderBanner = () => state.userScriptsReady ? '' : `
           : 'Enable <strong class="text-amber-950">"Allow User Scripts"</strong> in extension details to run scripts.'}
       </span>
     </div>
-    <button id="btn-open-settings" class="bg-white hover:bg-amber-100/60 border border-amber-300 text-amber-900 px-2 py-1 rounded text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors cursor-pointer shadow-xs">
+    <button id="btn-open-settings" class="bg-white hover:bg-amber-100/60 border border-amber-300 text-amber-900 px-2 py-1 rounded-sm text-[11px] font-medium shrink-0 flex items-center gap-1 transition-colors cursor-pointer">
       ${isFirefox ? 'Allow' : `${icon('ExternalLink', 'w-3 h-3')} Details`}
     </button>
   </div>
@@ -304,34 +304,34 @@ const renderScriptList = () => {
           type="text" 
           placeholder="Filter scripts or matches..." 
           value="${esc(state.search)}"
-          class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded w-full focus:outline-none focus:border-slate-500 font-mono"
+          class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded-sm w-full focus:outline-hidden focus:border-slate-500 font-mono"
         />
       </div>
       <div class="flex-1 overflow-y-auto p-2.5 space-y-2">
         ${filtered.length ? filtered.map(s => `
-          <div class="bg-white border border-slate-200 shadow-xs hover:border-slate-300 rounded p-2.5 transition-all flex flex-col gap-1.5">
+          <div class="bg-white border border-slate-200 hover:border-slate-300 rounded-sm p-2.5 transition-all flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <button 
                   data-action="toggle" 
                   data-id="${s.id}" 
-                  class="relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                  class="relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
                     s.enabled ? 'bg-emerald-500' : 'bg-slate-300'
                   }">
-                  <span class="pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
+                  <span class="pointer-events-none inline-block h-3 w-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
                     s.enabled ? 'translate-x-3' : 'translate-x-0'
                   }"></span>
                 </button>
                 <button class="tap font-semibold text-xs text-slate-900 truncate cursor-pointer hover:text-sky-600" ${s.store ? `data-store="open" data-id="${esc(s.store.id)}"` : `data-action="edit" data-id="${s.id}"`}>
                   ${esc(s.name)}
                 </button>
-                ${s.version ? `<span class="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>` : ''}
+                ${s.version ? `<span class="text-[9px] font-mono px-1 rounded-sm bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>` : ''}
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button data-action="edit" data-id="${s.id}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-sky-600 cursor-pointer" title="Edit Script">
+                <button data-action="edit" data-id="${s.id}" class="p-1 hover:bg-slate-100 rounded-sm text-slate-500 hover:text-sky-600 cursor-pointer" title="Edit Script">
                   ${icon('Pencil', 'w-3.5 h-3.5')}
                 </button>
-                <button data-action="delete" data-id="${s.id}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-red-600 cursor-pointer" title="Delete Script">
+                <button data-action="delete" data-id="${s.id}" class="p-1 hover:bg-slate-100 rounded-sm text-slate-500 hover:text-red-600 cursor-pointer" title="Delete Script">
                   ${icon('Trash2', 'w-3.5 h-3.5')}
                 </button>
               </div>
@@ -340,7 +340,7 @@ const renderScriptList = () => {
             <div class="flex flex-wrap items-center gap-1 mt-0.5">
               ${s.store ? storeTag(s.store) : ''}
               ${(s.matches || ['*://*/*']).slice(0, 3).map(m => `
-                <span class="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 text-sky-700 border border-slate-200 rounded">
+                <span class="text-[10px] font-mono px-1.5 bg-slate-100 text-sky-700 border border-slate-200 rounded-sm">
                   ${esc(m)}
                 </span>
               `).join('')}
@@ -349,7 +349,7 @@ const renderScriptList = () => {
             ${s.enabled && state.buttons[s.id]?.length ? `
               <div class="flex flex-wrap gap-1 pt-1.5 border-t border-slate-100">
                 ${state.buttons[s.id].map(b => `
-                  <button data-action="script-button" data-id="${s.id}" data-button="${b.id}" class="text-[11px] font-medium px-2 py-0.5 rounded border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 hover:border-sky-300 cursor-pointer transition-colors max-w-full truncate">
+                  <button data-action="script-button" data-id="${s.id}" data-button="${b.id}" class="text-[11px] font-medium px-2 py-0.5 rounded-sm border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 hover:border-sky-300 cursor-pointer transition-colors max-w-full truncate">
                     ${esc(b.label)}
                   </button>
                 `).join('')}
@@ -362,10 +362,10 @@ const renderScriptList = () => {
             <p class="text-xs font-medium text-slate-700">No user scripts found</p>
             <p class="text-[11px] text-slate-500 mt-1 max-w-[240px]">Pick one from the store or write your own.</p>
             <div class="mt-4 flex gap-2">
-              <button id="btn-empty-store" class="bg-slate-900 text-white hover:bg-slate-800 font-semibold text-xs px-3.5 py-1.5 rounded shadow-sm cursor-pointer transition-colors">
+              <button id="btn-empty-store" class="bg-slate-900 text-white hover:bg-slate-800 font-semibold text-xs px-3.5 py-1.5 rounded-sm shadow-xs cursor-pointer transition-colors">
                 Browse scripts
               </button>
-              <button id="btn-empty-new" class="bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 text-xs px-3.5 py-1.5 rounded cursor-pointer transition-colors">
+              <button id="btn-empty-new" class="bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 text-xs px-3.5 py-1.5 rounded-sm cursor-pointer transition-colors">
                 + New Script
               </button>
             </div>
@@ -390,24 +390,24 @@ const renderEditor = () => {
           id="editor-code"
           spellcheck="false"
           placeholder="// ==UserScript==&#10;// Paste or write script here..."
-          class="flex-1 w-full p-2.5 bg-white text-slate-900 font-mono text-[11px] leading-relaxed rounded border border-slate-300 focus:outline-none focus:ring-1 focus:ring-slate-400 resize-none overflow-y-auto shadow-inner"
+          class="flex-1 w-full p-2.5 bg-white text-slate-900 font-mono text-[11px] leading-relaxed rounded-sm border border-slate-300 focus:outline-hidden focus:ring-1 focus:ring-slate-400 resize-none overflow-y-auto inset-shadow-sm"
         >${esc(code)}</textarea>
       </div>
 
       <!-- Action Bar -->
       <div class="bg-white border-t border-slate-200 px-3 py-2 flex fit items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-1.5">
-          <button id="btn-save-script" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded shadow-sm cursor-pointer transition-colors">
+          <button id="btn-save-script" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded-sm shadow-xs cursor-pointer transition-colors">
             save script
           </button>
-          <button id="btn-cancel-edit" class="bg-white hover:bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded border border-slate-300 cursor-pointer transition-colors">
+          <button id="btn-cancel-edit" class="bg-white hover:bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-sm border border-slate-300 cursor-pointer transition-colors">
             cancel
           </button>
         </div>
 
         <div class="flex items-center gap-1.5">
           <label class="text-[10px] text-slate-500 font-mono">run-at:</label>
-          <select id="run-at-select" class="bg-white border border-slate-300 text-slate-800 text-[11px] font-mono rounded px-1.5 py-1 focus:outline-none">
+          <select id="run-at-select" class="bg-white border border-slate-300 text-slate-800 text-[11px] font-mono rounded-sm px-1.5 py-1 focus:outline-hidden">
             <option value="document_idle" ${runAt === 'document_idle' ? 'selected' : ''}>document_idle</option>
             <option value="document_start" ${runAt === 'document_start' ? 'selected' : ''}>document_start</option>
             <option value="document_end" ${runAt === 'document_end' ? 'selected' : ''}>document_end</option>
@@ -426,7 +426,7 @@ const renderSecrets = () => {
 
   return `
     <div class="flex flex-col flex-1 overflow-hidden bg-slate-50">
-      <div class="p-3 border-b border-slate-200 bg-white shrink-0 shadow-xs">
+      <div class="p-3 border-b border-slate-200 bg-white shrink-0">
         <h2 class="text-xs font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
           ${icon('Key', 'w-3.5 h-3.5 text-sky-600')} ${isAndroid ? '' : 'Synced '}Secrets / Environment Variables
         </h2>
@@ -441,15 +441,15 @@ const renderSecrets = () => {
             type="text" 
             placeholder="KEY (e.g. GH_PAT)" 
             value="${esc(state.newSecret || '')}"
-            class="w-1/3 bg-slate-50 border border-slate-300 text-slate-900 text-xs px-2 py-1 rounded font-mono uppercase placeholder-slate-400 focus:outline-none focus:border-slate-500"
+            class="w-1/3 bg-slate-50 border border-slate-300 text-slate-900 text-xs px-2 py-1 rounded-sm font-mono uppercase placeholder-slate-400 focus:outline-hidden focus:border-slate-500"
           />
           <input 
             id="new-secret-val" 
             type="text" 
             placeholder="Value..." 
-            class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-xs px-2 py-1 rounded font-mono placeholder-slate-400 focus:outline-none focus:border-slate-500"
+            class="flex-1 bg-slate-50 border border-slate-300 text-slate-900 text-xs px-2 py-1 rounded-sm font-mono placeholder-slate-400 focus:outline-hidden focus:border-slate-500"
           />
-          <button id="btn-add-secret" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded shadow-sm shrink-0 cursor-pointer transition-colors">
+          <button id="btn-add-secret" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded-sm shadow-xs shrink-0 cursor-pointer transition-colors">
             + Add
           </button>
         </div>
@@ -460,7 +460,7 @@ const renderSecrets = () => {
           const isRevealed = state.revealedSecrets.has(k);
           const val = state.secrets[k];
           return `
-            <div class="bg-white border border-slate-200 shadow-xs rounded p-2 flex items-center justify-between gap-2">
+            <div class="bg-white border border-slate-200 rounded-sm p-2 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0 flex-1">
                 <span class="font-mono font-semibold text-xs text-sky-700 shrink-0">${k}</span>
                 <span class="text-slate-400 text-xs shrink-0">=</span>
@@ -469,13 +469,13 @@ const renderSecrets = () => {
                 </span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button data-action="toggle-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-slate-800 cursor-pointer" title="${isRevealed ? 'Hide' : 'Reveal'}">
+                <button data-action="toggle-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded-sm text-slate-500 hover:text-slate-800 cursor-pointer" title="${isRevealed ? 'Hide' : 'Reveal'}">
                   ${icon(isRevealed ? 'EyeOff' : 'Eye', 'w-3.5 h-3.5')}
                 </button>
-                <button data-action="copy-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-sky-600 cursor-pointer" title="Copy Value">
+                <button data-action="copy-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded-sm text-slate-500 hover:text-sky-600 cursor-pointer" title="Copy Value">
                   ${icon('Copy', 'w-3.5 h-3.5')}
                 </button>
-                <button data-action="delete-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded text-slate-500 hover:text-red-600 cursor-pointer" title="Delete Secret">
+                <button data-action="delete-secret" data-key="${k}" class="p-1 hover:bg-slate-100 rounded-sm text-slate-500 hover:text-red-600 cursor-pointer" title="Delete Secret">
                   ${icon('Trash2', 'w-3.5 h-3.5')}
                 </button>
               </div>
@@ -489,9 +489,9 @@ const renderSecrets = () => {
           </div>
         `}
 
-        <div class="mt-4 p-2.5 bg-white border border-slate-200 rounded shadow-xs">
+        <div class="mt-2 p-2.5 bg-white border border-slate-200 rounded-sm">
           <p class="text-[11px] text-slate-600 font-semibold mb-1">Code usage in scripts:</p>
-          <pre class="bg-slate-100 p-2 rounded text-[10px] font-mono text-emerald-800 border border-slate-200/80 overflow-x-auto">// @secret       GH_PAT  - Required
+          <pre class="bg-slate-100 p-2 rounded-sm text-[10px] font-mono text-emerald-800 border border-slate-200/80 overflow-x-auto">// @secret       GH_PAT  - Required
 // @secret       [GH_PAT]  - Optional
 // @secret       [GH_PAT=value]  - Optional, with a default
 

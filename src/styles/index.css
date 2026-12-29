@@ -1,6 +1,17 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source("..");
+
+@theme {
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /* fixed, so small text inside doesn't change a row's height */
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
 
 body {
   margin: 0;

@@ -5,9 +5,9 @@ import { icon } from './utils/icons.js';
 import { addedAccess, isNewer, STORE_PAGE } from './utils/store.js';
 import { parseMeta } from './utils/parser.js';
 
-const PRIMARY = 'tap bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded shadow-sm cursor-pointer transition-colors shrink-0 disabled:opacity-60';
-const PLAIN = 'tap bg-white hover:bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded border border-slate-300 cursor-pointer transition-colors shrink-0';
-const CHIP = 'text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 text-sky-700 border border-slate-200 rounded break-all';
+const PRIMARY = 'tap bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs px-3 py-1 rounded-sm shadow-xs cursor-pointer transition-colors shrink-0 disabled:opacity-60';
+const PLAIN = 'tap bg-white hover:bg-slate-100 text-slate-700 text-xs px-2.5 py-1 rounded-sm border border-slate-300 cursor-pointer transition-colors shrink-0';
+const CHIP = 'text-[10px] font-mono px-1.5 bg-slate-100 text-sky-700 border border-slate-200 rounded-sm break-all';
 
 export const installedOf = (state, entry) => state.scripts.find(s => s.store?.id === entry.id);
 export const pastedCopyOf = (state, entry) =>
@@ -29,7 +29,7 @@ const installButton = (state, entry) => {
 export const storeTag = ({ available, edited, autoUpdate, resume, id }) => {
   const updates = autoUpdate ? 'Auto-updates' : resume ? 'Updates paused' : 'Updates off';
   const label = available ? `Update to v${esc(available)}` : edited ? `Edited, ${updates.toLowerCase()}` : updates;
-  return `<button data-store="open" data-id="${esc(id)}" title="Open its store page" class="text-[10px] px-1.5 py-0.2 rounded border inline-flex items-center gap-1 cursor-pointer ${
+  return `<button data-store="open" data-id="${esc(id)}" title="Open its store page" class="text-[10px] px-1.5 rounded-sm border inline-flex items-center gap-1 cursor-pointer ${
     available ? 'font-medium bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100' : 'bg-white text-slate-500 border-slate-200 hover:text-sky-700 hover:border-slate-300'
   }">${icon('Store', 'w-2.5 h-2.5')} ${label}</button>`;
 };
@@ -37,7 +37,7 @@ export const storeTag = ({ available, edited, autoUpdate, resume, id }) => {
 const secretBadge = ({ secrets }) => {
   const required = secrets.filter(s => !s.optional).length;
   if (!secrets.length) return '';
-  return `<span class="text-[10px] px-1.5 py-0.2 rounded border flex items-center gap-1 ${
+  return `<span class="text-[10px] px-1.5 rounded-sm border flex items-center gap-1 ${
     required ? 'bg-amber-50 text-amber-900 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'
   }">${icon('Key', 'w-2.5 h-2.5')} ${required ? `Needs ${required} secret${required > 1 ? 's' : ''}` : 'Optional secret'}</span>`;
 };
@@ -58,11 +58,11 @@ const renderCards = state => {
   const found = index.filter(s => [s.name, s.description, ...s.matches].some(t => t.toLowerCase().includes(q)));
   if (!found.length) return message('No scripts found', 'Try another word or a site name.');
   return found.map(s => `
-    <div data-store="open" data-id="${s.id}" class="bg-white border border-slate-200 shadow-xs hover:border-slate-300 rounded p-2.5 flex flex-col gap-1.5 cursor-pointer">
+    <div data-store="open" data-id="${s.id}" class="bg-white border border-slate-200 hover:border-slate-300 rounded-sm p-2.5 flex flex-col gap-1.5 cursor-pointer">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <button data-store="open" data-id="${s.id}" class="font-semibold text-xs text-slate-900 truncate hover:text-sky-600">${esc(s.name)}</button>
-          <span class="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>
+          <span class="text-[9px] font-mono px-1 rounded-sm bg-slate-100 text-slate-500 border border-slate-200 shrink-0">v${esc(s.version)}</span>
         </div>
         ${installButton(state, s)}
       </div>
@@ -74,13 +74,13 @@ const renderCards = state => {
 const renderList = state => `
   <div class="p-2.5 border-b border-slate-200/90 bg-white shrink-0">
     <input id="store-search" type="text" placeholder="Search scripts or sites..." value="${esc(state.store.search)}"
-      class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded w-full focus:outline-none focus:border-slate-500 font-mono" />
+      class="bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs px-2.5 py-1 rounded-sm w-full focus:outline-hidden focus:border-slate-500 font-mono" />
   </div>
   <div id="scroll" class="flex-1 overflow-y-auto p-2.5 space-y-2">${renderCards(state)}</div>
   ${footer(`${state.store.index?.length ?? 0} scripts`,
     `<a href="${STORE_PAGE}" target="_blank" rel="noopener noreferrer" class="hover:text-sky-700">GetOpenScript/Store</a>`)}`;
 
-const notice = html => `<div class="bg-amber-50 border border-amber-200 text-amber-950 rounded p-2 text-[11px] leading-snug">${html}</div>`;
+const notice = html => `<div class="bg-amber-50 border border-amber-200 text-amber-950 rounded-sm p-2 text-[11px] leading-snug">${html}</div>`;
 
 const renderNotices = (state, entry, script) => {
   const copy = pastedCopyOf(state, entry);
@@ -102,7 +102,7 @@ const renderSecrets = (state, { secrets }) => !secrets.length
   ? `${heading('Secrets')}<p class="text-[11px] text-slate-600">None. This script can't read any of your secrets.</p>`
   : `${heading('Secrets')}
     <p class="text-[11px] text-slate-600">This script can only read the ones listed here.</p>
-    <div class="border border-slate-200 rounded divide-y divide-slate-200">
+    <div class="border border-slate-200 rounded-sm divide-y divide-slate-200">
       ${secrets.map(({ key, optional, default: fallback, description }) => `
         <div class="flex items-center justify-between gap-2 px-2 py-1.5">
           <div class="min-w-0">
@@ -124,7 +124,7 @@ const renderAutoUpdate = (entry, on) => `
       <span class="block text-[11px] text-slate-600 leading-snug">Updates that need a new site, library or secret still wait for you.</span>
     </span>
     <span class="inline-flex h-4 w-7 shrink-0 rounded-full border-2 border-transparent transition-colors ${on ? 'bg-emerald-500' : 'bg-slate-300'}">
-      <span class="h-3 w-3 rounded-full bg-white shadow transition ${on ? 'translate-x-3' : ''}"></span>
+      <span class="h-3 w-3 rounded-full bg-white shadow-sm transition ${on ? 'translate-x-3' : ''}"></span>
     </span>
   </button>`;
 
@@ -133,7 +133,7 @@ const renderPage = (state, entry) => {
   const readme = state.store.readmes[entry.id];
   return `
     <div class="bg-white border-b border-slate-200 px-2.5 py-2 flex items-center gap-2 shrink-0">
-      <button data-store="back" class="p-1 hover:bg-slate-100 rounded text-slate-600 cursor-pointer" title="Back">${icon('ArrowLeft', 'w-4 h-4')}</button>
+      <button data-store="back" class="p-1 hover:bg-slate-100 rounded-sm text-slate-600 cursor-pointer" title="Back">${icon('ArrowLeft', 'w-4 h-4')}</button>
       <div class="min-w-0 flex-1">
         <h1 class="font-semibold text-xs text-slate-900 leading-tight">${esc(entry.name)}</h1>
         <span class="text-[10px] font-mono text-slate-500">${updateFor(script, entry) ? `v${esc(script.store.version)} → ` : ''}v${esc(entry.version)}</span>
