@@ -2,7 +2,7 @@
 
 A lightweight, modern script manager built on Manifest V3 and the native `userScripts` API, for Chrome and Firefox (desktop and Android).
 
-**[Install from Chrome Web Store](https://chromewebstore.google.com/detail/openscript/dkelmgdchndagjemmodhkphdikhpnfol)**
+**[Install from Chrome Web Store](https://chromewebstore.google.com/detail/openscript/dkelmgdchndagjemmodhkphdikhpnfol)** · **[Install from Firefox Add-ons](https://addons.mozilla.org/firefox/addon/openscript/)**
 
 | Browse | Script page | Scripts | Secrets |
 | :---: | :---: | :---: | :---: |
@@ -17,7 +17,7 @@ OpenScript requires Chrome 138 or newer. To run scripts:
 3. Select **Details** on the OpenScript extension card.
 4. Enable **Allow User Scripts**.
 
-On Firefox 153 or newer (desktop or Android), open OpenScript and press **Allow**.
+On Firefox 153 or newer (desktop or Android), install it from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/openscript/), then open OpenScript and press **Allow**.
 
 ## Browse the store
 
