@@ -2,6 +2,7 @@
   "name": "openscript",
   "version": "1.1.2",
   "private": true,
+  "license": "WTFPL",
   "type": "module",
   "scripts": {
     "dev": "vite",

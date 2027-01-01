@@ -51,7 +51,11 @@ const addon = await api('PUT', `addon/${encodeURIComponent(id)}/`, {
   summary: { 'en-US': manifest.description },
   description: { 'en-US': REPO },
   homepage: { 'en-US': REPO },
-  version: { upload: upload.uuid, license: 'all-rights-reserved', compatibility: ['firefox', 'android'] },
+  version: {
+    upload: upload.uuid,
+    custom_license: { name: { 'en-US': 'WTFPL' }, text: { 'en-US': fs.readFileSync('LICENSE', 'utf8') } },
+    compatibility: ['firefox', 'android'],
+  },
 });
 const version = (await api('GET', `addon/${addon.id}/versions/?filter=all_with_unlisted`)).results
   .find(v => v.version === manifest.version);

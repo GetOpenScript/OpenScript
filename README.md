@@ -155,3 +155,7 @@ Set `VITE_STORE_URL` when building to use another store, such as a local copy.
 ## Privacy
 
 OpenScript does not track users or send analytics. Script code and per-script state stay in `chrome.storage.local`; secrets use `chrome.storage.sync`. URLs declared with `@require` are contacted only to download their requested libraries. The store is contacted when you open **Browse** and to check installed store scripts for updates. See the [Privacy Policy](PRIVACY.md).
+
+## License
+
+[WTFPL](LICENSE)
