@@ -1,7 +1,17 @@
 @import "tailwindcss" source("..");
 
+@font-face {
+  font-family: "Monostain";
+  src: url("../fonts/Monostain-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Monostain";
+  src: url("../fonts/Monostain-Bold.woff2") format("woff2");
+  font-weight: 700;
+}
+
 @theme {
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "Monostain", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   /* fixed, so small text inside doesn't change a row's height */
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.25rem;
