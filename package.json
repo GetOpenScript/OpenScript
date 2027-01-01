@@ -1,6 +1,6 @@
 {
   "name": "openscript",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": true,
   "license": "WTFPL",
   "type": "module",
